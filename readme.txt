@@ -4,7 +4,7 @@ Tags: visibility, exclude, search, archive, hide posts
 Requires at least: 5.0
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.0.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -101,6 +101,11 @@ Hidden or excluded content can still be indexed by search engines if accessible 
 
 == Changelog ==
 
+= 1.0.1 =
+* Performance: Optimized database queries to prevent slow queries and server timeouts
+* Performance: Replaced inefficient meta_query with optimized posts_where filter
+* Fixed: Potential 504 errors on sites with large post counts
+
 = 1.0.0 =
 * Initial release
 * Support for posts, pages, and custom post types
@@ -108,6 +113,9 @@ Hidden or excluded content can still be indexed by search engines if accessible 
 * Four visibility options
 
 == Upgrade Notice ==
+
+= 1.0.1 =
+Important performance update. Fixes slow database queries that could cause server timeouts on sites with many posts.
 
 = 1.0.0 =
 Initial release.

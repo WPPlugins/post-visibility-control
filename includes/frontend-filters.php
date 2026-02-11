@@ -82,29 +82,26 @@ class AyudaWP_PVC_Frontend_Filters {
 			return;
 		}
 
-		// Get existing meta query.
-		$meta_query = $query->get( 'meta_query' );
-		if ( ! is_array( $meta_query ) ) {
-			$meta_query = array();
-		}
+		// Use posts_where filter for better performance.
+		add_filter(
+			'posts_where',
+			function( $where ) use ( $visibility_to_exclude ) {
+				global $wpdb;
 
-		// Add our visibility filter.
-		$meta_query[] = array(
-			'relation' => 'OR',
-			// Include posts with 'visible' or the appropriate single visibility.
-			array(
-				'key'     => '_ayudawp_visibility',
-				'value'   => $visibility_to_exclude,
-				'compare' => 'NOT IN',
-			),
-			// Include posts without visibility meta (default visible).
-			array(
-				'key'     => '_ayudawp_visibility',
-				'compare' => 'NOT EXISTS',
-			),
+				$excluded = "'" . implode( "','", array_map( 'esc_sql', $visibility_to_exclude ) ) . "'";
+
+				$where .= " AND {$wpdb->posts}.ID NOT IN (
+					SELECT post_id 
+					FROM {$wpdb->postmeta} 
+					WHERE meta_key = '_ayudawp_visibility' 
+					AND meta_value IN ({$excluded})
+				)";
+
+				return $where;
+			},
+			10,
+			1
 		);
-
-		$query->set( 'meta_query', $meta_query );
 	}
 
 	/**
