@@ -2,7 +2,8 @@
 /**
  * Block Editor integration for Post Visibility Control.
  *
- * Adds visibility options to the Status & Visibility modal in Gutenberg.
+ * Adds visibility options to the Summary panel of the document sidebar
+ * through the PluginPostStatusInfo slot.
  *
  * @package PostVisibilityControl
  * @since 1.0.0
@@ -52,8 +53,7 @@ class AyudaWP_PVC_Block_Editor {
 				'wp-element',
 				'wp-components',
 				'wp-data',
-				'wp-dom-ready',
-				'wp-i18n',
+				'wp-compose',
 			),
 			AYUDAWP_PVC_VERSION,
 			true
@@ -72,9 +72,6 @@ class AyudaWP_PVC_Block_Editor {
 				),
 			)
 		);
-
-		// Set translations.
-		wp_set_script_translations( 'ayudawp-pvc-block-editor', 'post-visibility-control' );
 	}
 }
 

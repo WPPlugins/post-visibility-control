@@ -77,10 +77,14 @@ function ayudawp_pvc_get_supported_post_types() {
  * Check if a post type is supported.
  *
  * @since 1.0.0
- * @param string $post_type The post type to check.
+ * @param string|null $post_type The post type to check.
  * @return bool True if supported, false otherwise.
  */
 function ayudawp_pvc_is_supported_post_type( $post_type ) {
+	if ( ! is_string( $post_type ) ) {
+		return false;
+	}
+
 	$supported = ayudawp_pvc_get_supported_post_types();
 	return isset( $supported[ $post_type ] );
 }

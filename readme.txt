@@ -2,9 +2,9 @@
 Contributors: fernandot, ayudawp
 Tags: visibility, exclude, search, archive, hide posts
 Requires at least: 5.0
-Tested up to: 7.0
+Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.0.2
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -14,7 +14,7 @@ Control post visibility in archives and search results for all content types.
 
 Post Visibility Control adds visibility options to posts, pages, and custom post types. Control exactly where your content appears without making it private.
 
-The plugin integrates seamlessly into the native WordPress interface. In the Block Editor (Gutenberg), you will find the options inside the Status & Visibility popup when you click on the post status. In the Classic Editor, the options appear within the Visibility section of the Publish metabox, right where you would expect them.
+The plugin integrates seamlessly into the native WordPress interface. In the Block Editor (Gutenberg), you will find the options in the Summary panel of the settings sidebar, together with the rest of the status controls. In the Classic Editor, the options appear within the Visibility section of the Publish metabox, right where you would expect them.
 
 **Features:**
 
@@ -45,11 +45,10 @@ The plugin integrates seamlessly into the native WordPress interface. In the Blo
 **Block Editor (Gutenberg):**
 
 1. Edit any post or page
-2. In the right sidebar, look for the "Status" section (usually shows "Draft" or "Publish")
-3. Click on the status to open the Status & Visibility popup
-4. You will see "Visibility Control" options with four radio buttons
-5. Select your preferred visibility option
-6. Save or publish your post
+2. Open the settings sidebar (gear icon) and select the document tab (Post or Page)
+3. In the Summary panel you will see "Visibility Control" with four radio buttons
+4. Select your preferred visibility option
+5. Save or publish your post
 
 **Classic Editor:**
 
@@ -64,13 +63,13 @@ The plugin integrates seamlessly into the native WordPress interface. In the Blo
 
 1. Upload the `post-visibility-control` folder to `/wp-content/plugins/`
 2. Activate the plugin through the 'Plugins' menu in WordPress
-3. Edit any post or page and find the visibility control options in the Visibility section (Classic Editor) or Status & Visibility panel (Block Editor)
+3. Edit any post or page and find the visibility control options in the Visibility section (Classic Editor) or the Summary panel (Block Editor)
 
 == Frequently Asked Questions ==
 
 = Where do I find the visibility options? =
 
-In the Block Editor (Gutenberg): Edit your post, then click on the "Status" in the right sidebar to open the Status & Visibility popup. The Visibility Control options appear there with four radio buttons.
+In the Block Editor (Gutenberg): Edit your post and open the settings sidebar. The Visibility Control options appear in the Summary panel with four radio buttons.
 
 In the Classic Editor: Edit your post and look at the Publish metabox in the right sidebar. The Visibility Control options appear within the Visibility section, below the standard WordPress visibility settings.
 
@@ -101,27 +100,19 @@ Hidden or excluded content can still be indexed by search engines if accessible 
 
 == Changelog ==
 
-= 1.0.2 =
-Tested up to WordPress 7.0
+= 1.1.0 =
+* Improved: Block editor integration rebuilt on the official PluginPostStatusInfo API. The options now live in the Summary panel of the settings sidebar instead of being injected into the status popup.
+* Improved: Tested up to WordPress 7.1.
+* Fix: Visibility options did not appear in the block editor when the admin language was other than English or Spanish.
+* Fix: After an archive or search query, the visibility exclusion leaked into every later query of the same request, so hidden posts could vanish from unrelated queries such as featured post blocks. The exclusion is now scoped to the query it targets.
+* Fix: PHP 8.5 deprecation notice (null used as array offset) on admin screens without a post type context.
 
-= 1.0.1 =
-* Performance: Optimized database queries to prevent slow queries and server timeouts
-* Performance: Replaced inefficient meta_query with optimized posts_where filter
-* Fixed: Potential 504 errors on sites with large post counts
-
-= 1.0.0 =
-* Initial release
-* Support for posts, pages, and custom post types
-* Classic Editor and Block Editor support
-* Four visibility options
+For older changelog entries, please check the [changelog.txt](https://plugins.svn.wordpress.org/post-visibility-control/trunk/changelog.txt) file
 
 == Upgrade Notice ==
 
-= 1.0.1 =
-Important performance update. Fixes slow database queries that could cause server timeouts on sites with many posts.
-
-= 1.0.0 =
-Initial release.
+= 1.1.0 =
+Visibility options now show in the block editor in any admin language, hidden posts no longer vanish from unrelated queries, and a PHP 8.5 deprecation notice is fixed.
 
 == Support ==
 

@@ -21,6 +21,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 class AyudaWP_PVC_Frontend_Filters {
 
 	/**
+	 * Internal query var used to mark queries that need filtering.
+	 *
+	 * @since 1.1.0
+	 * @var string
+	 */
+	const CONTEXT_QUERY_VAR = 'ayudawp_pvc_context';
+
+	/**
 	 * Constructor.
 	 *
 	 * @since 1.0.0
@@ -32,10 +40,15 @@ class AyudaWP_PVC_Frontend_Filters {
 		}
 
 		add_action( 'pre_get_posts', array( $this, 'filter_queries' ) );
+		add_filter( 'posts_where', array( $this, 'exclude_posts_where' ), 10, 2 );
 	}
 
 	/**
-	 * Filter posts from search and archive queries.
+	 * Mark search and archive queries that need visibility filtering.
+	 *
+	 * The SQL is appended later by exclude_posts_where(), which only acts on
+	 * queries marked here. This keeps the exclusion scoped to the query that
+	 * triggered it instead of leaking into every later query of the request.
 	 *
 	 * @since 1.0.0
 	 * @param WP_Query $query The WordPress query object.
@@ -67,41 +80,53 @@ class AyudaWP_PVC_Frontend_Filters {
 			return;
 		}
 
-		// Build meta query to exclude hidden posts.
-		$visibility_to_exclude = array();
-
 		if ( $query->is_search() ) {
-			// Exclude posts hidden from search.
-			$visibility_to_exclude = array( 'archive_only', 'hidden' );
+			$query->set( self::CONTEXT_QUERY_VAR, 'search' );
 		} elseif ( $query->is_archive() || $query->is_home() || $query->is_front_page() ) {
+			$query->set( self::CONTEXT_QUERY_VAR, 'archive' );
+		}
+	}
+
+	/**
+	 * Append the visibility exclusion to queries marked in filter_queries().
+	 *
+	 * Both variants are full SQL literals on purpose: Plugin Check 2.0 flags
+	 * any PHP variable interpolated inside a SQL string, so the two possible
+	 * exclusion lists are written out instead of being built dynamically.
+	 *
+	 * @since 1.1.0
+	 * @param string   $where The WHERE clause of the query.
+	 * @param WP_Query $query The WordPress query object.
+	 * @return string Filtered WHERE clause.
+	 */
+	public function exclude_posts_where( $where, $query ) {
+		$context = $query->get( self::CONTEXT_QUERY_VAR );
+
+		if ( 'search' !== $context && 'archive' !== $context ) {
+			return $where;
+		}
+
+		global $wpdb;
+
+		if ( 'search' === $context ) {
+			// Exclude posts hidden from search.
+			$where .= " AND {$wpdb->posts}.ID NOT IN (
+				SELECT post_id
+				FROM {$wpdb->postmeta}
+				WHERE meta_key = '_ayudawp_visibility'
+				AND meta_value IN ( 'archive_only', 'hidden' )
+			)";
+		} else {
 			// Exclude posts hidden from archives.
-			$visibility_to_exclude = array( 'search_only', 'hidden' );
+			$where .= " AND {$wpdb->posts}.ID NOT IN (
+				SELECT post_id
+				FROM {$wpdb->postmeta}
+				WHERE meta_key = '_ayudawp_visibility'
+				AND meta_value IN ( 'search_only', 'hidden' )
+			)";
 		}
 
-		if ( empty( $visibility_to_exclude ) ) {
-			return;
-		}
-
-		// Use posts_where filter for better performance.
-		add_filter(
-			'posts_where',
-			function( $where ) use ( $visibility_to_exclude ) {
-				global $wpdb;
-
-				$excluded = "'" . implode( "','", array_map( 'esc_sql', $visibility_to_exclude ) ) . "'";
-
-				$where .= " AND {$wpdb->posts}.ID NOT IN (
-					SELECT post_id 
-					FROM {$wpdb->postmeta} 
-					WHERE meta_key = '_ayudawp_visibility' 
-					AND meta_value IN ({$excluded})
-				)";
-
-				return $where;
-			},
-			10,
-			1
-		);
+		return $where;
 	}
 
 	/**
