@@ -4,7 +4,7 @@ Tags: visibility, exclude, search, archive, hide posts
 Requires at least: 5.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.1.0
+Stable tag: 1.1.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -100,6 +100,10 @@ Hidden or excluded content can still be indexed by search engines if accessible 
 
 == Changelog ==
 
+= 1.1.1 =
+* Fix: In the Classic Editor, the Visibility Control heading and description lost their spacing on WordPress 7.1, which added new style rules to the Publish box visibility controls.
+* Fix: The activation notice still pointed to the old location of the block editor options, the status popup, instead of the Summary panel where they have lived since 1.1.0.
+
 = 1.1.0 =
 * Improved: Block editor integration rebuilt on the official PluginPostStatusInfo API. The options now live in the Summary panel of the settings sidebar instead of being injected into the status popup.
 * Improved: Tested up to WordPress 7.1.
@@ -111,8 +115,8 @@ For older changelog entries, please check the [changelog.txt](https://plugins.sv
 
 == Upgrade Notice ==
 
-= 1.1.0 =
-Visibility options now show in the block editor in any admin language, hidden posts no longer vanish from unrelated queries, and a PHP 8.5 deprecation notice is fixed.
+= 1.1.1 =
+Fixes the spacing of the Visibility Control options in the Classic Editor on WordPress 7.1, and corrects the activation notice, which still described the old location of the block editor options.
 
 == Support ==
 

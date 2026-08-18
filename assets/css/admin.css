@@ -12,20 +12,32 @@
 	padding-top: 10px;
 }
 
-.ayudawp-pvc-classic-options .ayudawp-pvc-title {
+/*
+ * The rules below are scoped to #post-visibility-select on purpose.
+ * WordPress 7.1 added ID-based rules to the Publish box visibility controls
+ * (#post-visibility-select p and #post-visibility-select input[type="radio"]),
+ * and an ID outranks plain class selectors, so unscoped class rules would lose
+ * their own spacing. The options are always injected inside that container,
+ * so the scoping is equally valid on earlier versions.
+ */
+#post-visibility-select .ayudawp-pvc-classic-options .ayudawp-pvc-title {
 	margin: 0 0 8px;
 	font-weight: 600;
 }
 
-.ayudawp-pvc-classic-options .ayudawp-pvc-description {
+#post-visibility-select .ayudawp-pvc-classic-options .ayudawp-pvc-description {
 	margin: 0 0 8px;
 	color: #646970;
 	font-size: 12px;
 }
 
-.ayudawp-pvc-classic-options label {
+#post-visibility-select .ayudawp-pvc-classic-options label {
 	display: block;
 	margin-bottom: 4px;
+}
+
+#post-visibility-select .ayudawp-pvc-classic-options input[type="radio"] {
+	margin-bottom: 0;
 }
 
 /* Block Editor - Options row in the Summary panel (PluginPostStatusInfo) */

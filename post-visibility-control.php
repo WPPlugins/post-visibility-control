@@ -3,7 +3,7 @@
  * Plugin Name: Post Visibility Control
  * Plugin URI: https://servicios.ayudawp.com
  * Description: Control visibility of posts, pages, and custom post types in archives and search results.
- * Version: 1.1.0
+ * Version: 1.1.1
  * Author: Fernando Tellado
  * Author URI: https://ayudawp.com
  * License: GPL v2 or later
@@ -22,7 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // Plugin constants.
-define( 'AYUDAWP_PVC_VERSION', '1.1.0' );
+define( 'AYUDAWP_PVC_VERSION', '1.1.1' );
 define( 'AYUDAWP_PVC_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'AYUDAWP_PVC_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
 define( 'AYUDAWP_PVC_PLUGIN_BASENAME', plugin_basename( __FILE__ ) );

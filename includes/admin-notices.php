@@ -73,7 +73,7 @@ class AyudaWP_PVC_Admin_Notices {
 			</p>
 			<p>
 				<strong><?php esc_html_e( 'Block Editor:', 'post-visibility-control' ); ?></strong>
-				<?php esc_html_e( 'Click on the Status in the sidebar, then find Post Visibility Control options in the popup.', 'post-visibility-control' ); ?>
+				<?php esc_html_e( 'Find the options in the Summary panel of the settings sidebar.', 'post-visibility-control' ); ?>
 			</p>
 			<p style="margin-top: 16px;">
 				<?php
