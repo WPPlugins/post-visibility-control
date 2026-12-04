@@ -2,9 +2,9 @@
 Contributors: fernandot, ayudawp
 Tags: visibility, exclude, search, archive, hide posts
 Requires at least: 5.0
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.1.1
+Stable tag: 1.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -89,9 +89,21 @@ WooCommerce products are excluded because they have their own built-in visibilit
 
 Yes, but you may need to clear your cache after changing visibility settings.
 
+= Does this work with the random content links of WordPress 7.2? =
+
+Yes, and there is nothing to set up. Hidden and search only content never comes out of them.
+
+= My theme shows a hidden post in its recent or related posts. What now? =
+
+It should not any more: the plugin also filters the listings that themes and plugins build with get_posts(). If one still shows it, that listing is probably not built with a WordPress query, so please open a thread in the support forum. Developers can leave a single query out with the ayudawp_pvc_exclude_by_id filter.
+
 = Does this affect SEO? =
 
 Hidden or excluded content can still be indexed by search engines if accessible via direct URL. Consider using noindex if you want to prevent indexing.
+
+= What happens to my visibility settings if I delete the plugin? =
+
+They go with it. Deleting removes the plugin's options and the visibility of every post, in every site of a network, and WordPress asks before it does. Deactivating removes nothing, so deactivate instead if you only want to stop the filtering for a while.
 
 == Screenshots ==
 
@@ -100,23 +112,24 @@ Hidden or excluded content can still be indexed by search engines if accessible 
 
 == Changelog ==
 
-= 1.1.1 =
-* Fix: In the Classic Editor, the Visibility Control heading and description lost their spacing on WordPress 7.1, which added new style rules to the Publish box visibility controls.
-* Fix: The activation notice still pointed to the old location of the block editor options, the status popup, instead of the Summary panel where they have lived since 1.1.0.
+= 1.2.0 =
+Hidden content now also stays out of listings built with get_posts, such as the recent or related posts of many themes, and out of the random content links of WordPress 7.2. Tested up to 7.2.
 
-= 1.1.0 =
-* Improved: Block editor integration rebuilt on the official PluginPostStatusInfo API. The options now live in the Summary panel of the settings sidebar instead of being injected into the status popup.
-* Improved: Tested up to WordPress 7.1.
-* Fix: Visibility options did not appear in the block editor when the admin language was other than English or Spanish.
-* Fix: After an archive or search query, the visibility exclusion leaked into every later query of the same request, so hidden posts could vanish from unrelated queries such as featured post blocks. The exclusion is now scoped to the query it targets.
-* Fix: PHP 8.5 deprecation notice (null used as array offset) on admin screens without a post type context.
+* New: The visibility setting now reaches the listings built with get_posts() and wp_get_recent_posts(), which many themes and plugins use for recent or related posts. Those queries run with suppress_filters, so they never reached the WHERE clause the plugin used, and hidden content kept showing up in them. Code that looked up a hidden post with get_posts(), by title or by a list of IDs, will not find it any more either, WP-CLI commands and cron jobs included: the new ayudawp_pvc_exclude_by_id filter is the way back for a single query. The list of excluded IDs is cached, and the plugin keeps one autoloaded option, ayudawp_pvc_excluded_ids_version, to drop that cache the moment a visibility changes.
+* New: Support for the random content links of WordPress 7.2. Hidden and search only content never comes out of them, the ten minute fallback pool included: the excluded IDs now travel inside the query, so a pool selected before a post was hidden cannot keep serving it.
+* New: Two filters for developers. ayudawp_pvc_exclude_by_id leaves one query out of the exclusion by ID, and ayudawp_pvc_max_inline_excluded_ids caps how many IDs travel inside a query, which is 1000 by default.
+* New: Deleting the plugin now removes everything it wrote: its two options and the visibility of every post, in every site of a network. Deactivating it removes nothing, and WordPress asks before it deletes anything. So if you only want to stop the filtering for a while, deactivate the plugin instead of deleting it: reinstalling starts from scratch and every post goes back to being visible.
+* Improved: Tested up to WordPress 7.2.
+* Improved: Writing the visibility of a post now asks for permission to edit that very post, instead of the generic permission to edit posts.
+* Improved: The Classic Editor options are built as nodes instead of as a string of HTML, which is what the block editor ones have done since 1.1.0.
+* Improved: The option that remembers the dismissed activation notice is now always there and autoloaded. It was deleted on activation and saved without autoload when dismissed, and both of those made every visit to the Plugins screen pay a database query for it.
 
 For older changelog entries, please check the [changelog.txt](https://plugins.svn.wordpress.org/post-visibility-control/trunk/changelog.txt) file
 
 == Upgrade Notice ==
 
-= 1.1.1 =
-Fixes the spacing of the Visibility Control options in the Classic Editor on WordPress 7.1, and corrects the activation notice, which still described the old location of the block editor options.
+= 1.2.0 =
+Hidden content now also stays out of listings built with get_posts, such as the recent or related posts of many themes, and out of the random content links of WordPress 7.2. Tested up to 7.2.
 
 == Support ==
 

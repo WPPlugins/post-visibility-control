@@ -40,6 +40,16 @@ class AyudaWP_PVC_Frontend_Filters {
 		}
 
 		add_action( 'pre_get_posts', array( $this, 'filter_queries' ) );
+
+		/*
+		 * The exclusion by ID goes last on purpose. It writes post__in and post__not_in, and any
+		 * callback hooked after this one would overwrite them, so it runs when there is nobody
+		 * left: the same recipe the plugin folder uses for pre_get_document_title. The context is
+		 * still marked at the default priority, which is what posts_where reads, and the random
+		 * content of WordPress 7.2 hooks its own callback at 20.
+		 */
+		add_action( 'pre_get_posts', array( $this, 'exclude_queries_by_id' ), PHP_INT_MAX );
+
 		add_filter( 'posts_where', array( $this, 'exclude_posts_where' ), 10, 2 );
 	}
 
@@ -81,10 +91,135 @@ class AyudaWP_PVC_Frontend_Filters {
 		}
 
 		if ( $query->is_search() ) {
-			$query->set( self::CONTEXT_QUERY_VAR, 'search' );
+			$context = 'search';
 		} elseif ( $query->is_archive() || $query->is_home() || $query->is_front_page() ) {
-			$query->set( self::CONTEXT_QUERY_VAR, 'archive' );
+			$context = 'archive';
+		} else {
+			return;
 		}
+
+		$query->set( self::CONTEXT_QUERY_VAR, $context );
+	}
+
+	/**
+	 * Apply the exclusion by post ID to the queries marked by filter_queries().
+	 *
+	 * Hooked last on pre_get_posts so no other callback can overwrite post__in or post__not_in
+	 * after this one.
+	 *
+	 * @since 1.2.0
+	 * @param WP_Query $query The WordPress query object.
+	 */
+	public function exclude_queries_by_id( $query ) {
+		$context = $query->get( self::CONTEXT_QUERY_VAR );
+
+		if ( 'archive' !== $context && 'search' !== $context ) {
+			return;
+		}
+
+		$this->maybe_exclude_by_id( $query, $context );
+	}
+
+	/**
+	 * Exclude by post ID the queries the WHERE clause cannot reach or does not cover.
+	 *
+	 * @since 1.2.0
+	 * @param WP_Query $query   The WordPress query object.
+	 * @param string   $context Either 'archive' or 'search'.
+	 */
+	private function maybe_exclude_by_id( $query, $context ) {
+		if ( ! $this->needs_id_exclusion( $query ) ) {
+			return;
+		}
+
+		$excluded = ayudawp_pvc_get_excluded_post_ids( $context );
+
+		if ( empty( $excluded ) || count( $excluded ) > ayudawp_pvc_max_inline_excluded_ids() ) {
+			return;
+		}
+
+		/*
+		 * absint and not intval, which is what the core does to the same array a couple of lines
+		 * later (class-wp-query.php:2254-2256 in the 7.1.5): a negative ID would survive the
+		 * array_diff below and come back as positive in the SQL, so a post__in of -5 would return
+		 * the hidden post 5.
+		 */
+		$post_in = array_map( 'absint', (array) $query->get( 'post__in' ) );
+
+		/*
+		 * WP_Query takes post__in and ignores post__not_in when both are set
+		 * (class-wp-query.php:2261-2271 in 7.2), so the list the caller asked
+		 * for is filtered instead of adding an exclusion that would be dropped.
+		 */
+		if ( ! empty( $post_in ) ) {
+			$kept = array_values( array_diff( $post_in, $excluded ) );
+
+			// An empty post__in would drop the clause and return everything.
+			$query->set( 'post__in', empty( $kept ) ? array( 0 ) : $kept );
+			return;
+		}
+
+		$post_not_in = array_map( 'absint', (array) $query->get( 'post__not_in' ) );
+
+		$query->set( 'post__not_in', array_values( array_unique( array_merge( $post_not_in, $excluded ) ) ) );
+	}
+
+	/**
+	 * Whether a query needs the exclusion by post ID.
+	 *
+	 * @since 1.2.0
+	 * @param WP_Query $query The WordPress query object.
+	 * @return bool True if the query needs the exclusion by ID.
+	 */
+	private function needs_id_exclusion( $query ) {
+		$needs = $this->query_escapes_where( $query );
+
+		/**
+		 * Filter whether a query gets the exclusion by post ID.
+		 *
+		 * The queries that run with suppress_filters, such as the ones from
+		 * get_posts(), honoured the visibility setting from 1.2.0 on. Returning
+		 * false here leaves a single query out of that, which is the way back to
+		 * the behaviour of 1.1.1 for a theme or plugin that needs it.
+		 *
+		 * @since 1.2.0
+		 * @param bool     $needs Whether the query gets the exclusion by post ID.
+		 * @param WP_Query $query The WordPress query object.
+		 */
+		return (bool) apply_filters( 'ayudawp_pvc_exclude_by_id', $needs, $query );
+	}
+
+	/**
+	 * Whether a query runs out of reach of the posts_where clause, or beyond what it covers.
+	 *
+	 * @since 1.2.0
+	 * @param WP_Query $query The WordPress query object.
+	 * @return bool True if the exclusion by ID is the only one that gets there.
+	 */
+	private function query_escapes_where( $query ) {
+		/*
+		 * get_posts() defaults to suppress_filters, which skips posts_where
+		 * (post.php:2636 and class-wp-query.php:2791 in 7.1.5), so the only
+		 * exclusion that reaches those queries is the one set here.
+		 */
+		if ( $query->get( 'suppress_filters' ) ) {
+			return true;
+		}
+
+		/*
+		 * Random content of WordPress 7.2. Its fallback pool is cached for ten
+		 * minutes under the md5 of the SQL without the sample clause
+		 * (query.php:1660), and what comes out of that pool is only checked for
+		 * status, password and post type (query.php:1668-1685), never against
+		 * the WHERE clause. A WHERE that reads the same no matter which posts
+		 * are hidden would keep that pool serving a post just hidden, so the
+		 * IDs go into the SQL to move the key with them.
+		 */
+		if ( function_exists( 'wp_is_random_content_query' ) && wp_is_random_content_query( $query ) ) {
+			return true;
+		}
+
+		return false;
 	}
 
 	/**

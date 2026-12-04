@@ -3,7 +3,7 @@
  * Plugin Name: Post Visibility Control
  * Plugin URI: https://servicios.ayudawp.com
  * Description: Control visibility of posts, pages, and custom post types in archives and search results.
- * Version: 1.1.1
+ * Version: 1.2.0
  * Author: Fernando Tellado
  * Author URI: https://ayudawp.com
  * License: GPL v2 or later
@@ -11,7 +11,6 @@
  * Text Domain: post-visibility-control
  * Requires at least: 5.0
  * Requires PHP: 7.4
- * Tested up to: 7.1
  *
  * @package PostVisibilityControl
  */
@@ -22,10 +21,17 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // Plugin constants.
-define( 'AYUDAWP_PVC_VERSION', '1.1.1' );
+define( 'AYUDAWP_PVC_VERSION', '1.2.0' );
 define( 'AYUDAWP_PVC_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'AYUDAWP_PVC_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
 define( 'AYUDAWP_PVC_PLUGIN_BASENAME', plugin_basename( __FILE__ ) );
+
+/*
+ * Option that holds which generation the cached list of excluded IDs belongs to. Not called
+ * anything with VERSION in the name on purpose: the release coherence gate reads the version
+ * constants of the plugin and this one holds an option name, not a version.
+ */
+define( 'AYUDAWP_PVC_EXCLUDED_IDS_OPTION', 'ayudawp_pvc_excluded_ids_version' );
 
 /**
  * Main plugin class.
@@ -87,6 +93,15 @@ final class AyudaWP_Post_Visibility_Control {
 	private function init_hooks() {
 		add_action( 'init', array( $this, 'register_meta' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_admin_styles' ) );
+
+		/*
+		 * The list of excluded IDs is cached, so its version is bumped wherever
+		 * the meta changes, the admin included. These three actions share the
+		 * meta key in their third argument.
+		 */
+		add_action( 'added_post_meta', 'ayudawp_pvc_bump_excluded_ids_version', 10, 3 );
+		add_action( 'updated_post_meta', 'ayudawp_pvc_bump_excluded_ids_version', 10, 3 );
+		add_action( 'deleted_post_meta', 'ayudawp_pvc_bump_excluded_ids_version', 10, 3 );
 	}
 
 	/**
@@ -126,9 +141,7 @@ final class AyudaWP_Post_Visibility_Control {
 					'single'            => true,
 					'default'           => 'visible',
 					'sanitize_callback' => 'ayudawp_pvc_sanitize_visibility',
-					'auth_callback'     => function() {
-						return current_user_can( 'edit_posts' );
-					},
+					'auth_callback'     => 'ayudawp_pvc_can_edit_visibility_meta',
 					'show_in_rest'      => true,
 				)
 			);
@@ -159,5 +172,16 @@ register_activation_hook( __FILE__, 'ayudawp_pvc_activate' );
  * @since 1.0.0
  */
 function ayudawp_pvc_activate() {
-	delete_option( 'ayudawp_pvc_notice_dismissed' );
+	/*
+	 * The activation notice shows again, and the option stays autoloaded instead of being deleted:
+	 * reading one that is not there costs a query on every visit to the plugins page.
+	 */
+	update_option( 'ayudawp_pvc_notice_dismissed', 0, true );
+
+	/*
+	 * Create the version of the excluded IDs list, autoloaded, so that no front request pays a
+	 * query for an option that is not there. On a network activation this runs once, and the sites
+	 * it does not reach create it on their first read.
+	 */
+	ayudawp_pvc_excluded_ids_version();
 }

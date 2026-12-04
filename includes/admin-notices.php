@@ -39,6 +39,42 @@ class AyudaWP_PVC_Admin_Notices {
 	}
 
 	/**
+	 * Whether the activation notice was dismissed.
+	 *
+	 * Read from the autoloaded options, and written again, autoloaded, when it is not among them.
+	 * Versions up to 1.1.1 left it out of them in both of its states: the activation deleted the
+	 * option, and the dismissal saved it with autoload off, so every visit to the plugins page paid
+	 * a query for it. WordPress only remembers that an option is missing for the request that finds
+	 * out, so being missing costs as much as being stored without autoload.
+	 *
+	 * @since 1.2.0
+	 *
+	 * @return bool True when the notice was dismissed.
+	 */
+	private function is_dismissed() {
+		$autoloaded = wp_load_alloptions();
+
+		if ( array_key_exists( self::DISMISSED_OPTION, $autoloaded ) ) {
+			return (bool) $autoloaded[ self::DISMISSED_OPTION ];
+		}
+
+		/*
+		 * It is either missing or stored without autoload, and both cost that query. It is written
+		 * again from scratch, which is what sets the autoload column in every version this plugin
+		 * supports: update_option() returns before touching that column when the value does not
+		 * change (wp-includes/option.php:923 in the 7.1.5), and wp_set_option_autoload(), which is
+		 * made for it, arrived in the 6.4. Losing a race against another request here would only
+		 * show the notice one more time.
+		 */
+		$dismissed = (bool) get_option( self::DISMISSED_OPTION, false );
+
+		delete_option( self::DISMISSED_OPTION );
+		add_option( self::DISMISSED_OPTION, (int) $dismissed, '', true );
+
+		return $dismissed;
+	}
+
+	/**
 	 * Show activation notice.
 	 *
 	 * @since 1.0.0
@@ -51,7 +87,7 @@ class AyudaWP_PVC_Admin_Notices {
 		}
 
 		// Check if dismissed.
-		if ( get_option( self::DISMISSED_OPTION ) ) {
+		if ( $this->is_dismissed() ) {
 			return;
 		}
 
@@ -106,7 +142,7 @@ class AyudaWP_PVC_Admin_Notices {
 		}
 
 		// Don't enqueue if already dismissed.
-		if ( get_option( self::DISMISSED_OPTION ) ) {
+		if ( $this->is_dismissed() ) {
 			return;
 		}
 
@@ -145,7 +181,7 @@ class AyudaWP_PVC_Admin_Notices {
 			wp_die();
 		}
 
-		update_option( self::DISMISSED_OPTION, true, false );
+		update_option( self::DISMISSED_OPTION, 1, true );
 		wp_die();
 	}
 }

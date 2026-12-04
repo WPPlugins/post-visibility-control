@@ -3,6 +3,16 @@ Post Visibility Control — Full changelog
 For each release, see the entries below. The latest version is always at the top.
 The current release notes also live in readme.txt under "== Changelog ==".
 
+= 1.2.0 =
+* New: The visibility setting now reaches the listings built with get_posts() and wp_get_recent_posts(), which many themes and plugins use for recent or related posts. Those queries run with suppress_filters, so they never reached the WHERE clause the plugin used, and hidden content kept showing up in them. Code that looked up a hidden post with get_posts(), by title or by a list of IDs, will not find it any more either, WP-CLI commands and cron jobs included: the new ayudawp_pvc_exclude_by_id filter is the way back for a single query. The list of excluded IDs is cached, and the plugin keeps one autoloaded option, ayudawp_pvc_excluded_ids_version, to drop that cache the moment a visibility changes.
+* New: Support for the random content links of WordPress 7.2. Hidden and search only content never comes out of them, the ten minute fallback pool included: the excluded IDs now travel inside the query, so a pool selected before a post was hidden cannot keep serving it.
+* New: Two filters for developers. ayudawp_pvc_exclude_by_id leaves one query out of the exclusion by ID, and ayudawp_pvc_max_inline_excluded_ids caps how many IDs travel inside a query, which is 1000 by default.
+* New: Deleting the plugin now removes everything it wrote: its two options and the visibility of every post, in every site of a network. Deactivating it removes nothing, and WordPress asks before it deletes anything. So if you only want to stop the filtering for a while, deactivate the plugin instead of deleting it: reinstalling starts from scratch and every post goes back to being visible.
+* Improved: Tested up to WordPress 7.2.
+* Improved: Writing the visibility of a post now asks for permission to edit that very post, instead of the generic permission to edit posts.
+* Improved: The Classic Editor options are built as nodes instead of as a string of HTML, which is what the block editor ones have done since 1.1.0.
+* Improved: The option that remembers the dismissed activation notice is now always there and autoloaded. It was deleted on activation and saved without autoload when dismissed, and both of those made every visit to the Plugins screen pay a database query for it.
+
 = 1.1.1 =
 * Fix: In the Classic Editor, the Visibility Control heading and description lost their spacing on WordPress 7.1, which added new style rules to the Publish box visibility controls.
 * Fix: The activation notice still pointed to the old location of the block editor options, the status popup, instead of the Summary panel where they have lived since 1.1.0.
